@@ -4,9 +4,10 @@ export function createContentPanel() {
   panel.hidden = true;
 
   panel.style.cssText =
-    'position:fixed;left:5%;top:8%;width:90%;height:84%;' +
-    'z-index:20;box-sizing:border-box;overflow:auto;' +
-    'padding:22px;border:1px solid #426a91;border-radius:14px;' +
+    'position:fixed;right:12px;left:auto;top:5%;width:58vw;' +
+    'max-width:760px;height:50vh;z-index:21;' +
+    'box-sizing:border-box;overflow:auto;padding:clamp(10px,2vw,22px);' +
+    'border:1px solid #426a91;border-radius:14px;' +
     'background:linear-gradient(145deg,rgba(14,24,42,.98),' +
     'rgba(5,10,22,.98));color:#e6f2ff;' +
     'box-shadow:0 12px 40px rgba(0,0,0,.45);font-family:system-ui,sans-serif';
@@ -34,15 +35,14 @@ export function createContentPanel() {
   const musicAudioDock = document.createElement('div');
   musicAudioDock.hidden = true;
   musicAudioDock.style.cssText =
-    'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);' +
-    'width:90%;max-width:560px;box-sizing:border-box;padding:10px;' +
-    'z-index:45;border:1px solid #426a91;border-radius:12px;' +
-    'background:rgba(5,10,22,.97);box-shadow:0 8px 30px rgba(0,0,0,.5)';
+    'position:relative;width:100%;max-width:none;box-sizing:border-box;' +
+    'padding:10px;margin-top:12px;border:1px solid #426a91;' +
+    'border-radius:12px;background:rgba(5,10,22,.97);' +
+    'box-shadow:0 8px 30px rgba(0,0,0,.5)';
 
   header.append(title, close);
-  panel.append(header, content);
+  panel.append(header, content, musicAudioDock);
   document.body.appendChild(panel);
-  document.body.appendChild(musicAudioDock);
 
   // Visor ampliado de imágenes.
   const viewer = document.createElement('div');
@@ -975,6 +975,352 @@ export function createContentPanel() {
     }
   }
 
+
+  async function showVideo(currentRequest) {
+    if (currentRequest !== requestNumber) return;
+    closeViewer();
+    content.replaceChildren();
+
+    const heading = document.createElement('h3');
+    heading.textContent = 'WAN 2.2 · IMAGE TO VIDEO';
+    heading.style.cssText = 'color:#78e5ff;margin:0 0 12px';
+
+    const description = document.createElement('p');
+    description.textContent = 'Anima una imagen con movimiento cinematográfico.';
+
+    let selectedAccount = '1';
+
+    const accountSelector = document.createElement('div');
+    accountSelector.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap';
+
+    const accountButtons = ['1', '2', '3', '4'].map(number => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'CUENTA ' + number;
+      button.style.cssText =
+        'padding:12px 20px;border:1px solid #78e5ff;border-radius:9px;' +
+        'background:#10263a;color:#e6f2ff;font-weight:700;cursor:pointer';
+
+      button.addEventListener('click', () => {
+        selectedAccount = number;
+        accountButtons.forEach((item, index) => {
+          item.style.background = index === Number(number) - 1
+            ? '#24516a' : '#10263a';
+        });
+        accountStatus.textContent = 'Cuenta activa: ' + number;
+      });
+
+      return button;
+    });
+
+    const accountStatus = document.createElement('p');
+    accountStatus.textContent = 'Cuenta activa: 1';
+    accountButtons[0].style.background = '#24516a';
+    accountSelector.append(...accountButtons);
+
+    const form = document.createElement('form');
+    form.style.cssText = 'display:grid;gap:12px;max-width:720px';
+
+    const imageInput = document.createElement('input');
+    imageInput.type = 'file';
+    imageInput.accept = 'image/*';
+    imageInput.required = true;
+
+    const lastImageLabel = document.createElement('label');
+    lastImageLabel.textContent = 'Fotograma final (opcional)';
+    const lastImageInput = document.createElement('input');
+    lastImageInput.type = 'file';
+    lastImageInput.accept = 'image/*';
+    lastImageLabel.appendChild(lastImageInput);
+
+    const prompt = document.createElement('textarea');
+    prompt.required = true;
+    prompt.rows = 4;
+    prompt.value = 'Cinematic movement, subtle camera motion, beautiful atmospheric lighting, smooth animation.';
+    prompt.style.cssText =
+      'width:100%;box-sizing:border-box;padding:12px;border:1px solid #426a91;' +
+      'border-radius:8px;background:#101d30;color:#e6f2ff';
+
+    const durationLabel = document.createElement('label');
+    durationLabel.textContent = 'Duración del vídeo';
+    const duration = document.createElement('select');
+    duration.style.cssText =
+      'padding:10px;border:1px solid #426a91;border-radius:8px;' +
+      'background:#101d30;color:#e6f2ff';
+    ['2','3'].forEach(value => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = value + ' segundos';
+      if (value === '3') option.selected = true;
+      duration.appendChild(option);
+    });
+    durationLabel.appendChild(duration);
+
+    const submit = document.createElement('button');
+    submit.type = 'submit';
+    submit.textContent = 'GENERAR VÍDEO';
+    submit.style.cssText =
+      'padding:13px;border:1px solid #78e5ff;border-radius:9px;' +
+      'background:#10263a;color:#e6f2ff;font-weight:700;cursor:pointer';
+
+    const status = document.createElement('p');
+    status.setAttribute('role','status');
+
+    const resultArea = document.createElement('div');
+    resultArea.style.cssText = 'display:grid;gap:10px;margin-top:18px';
+
+    const library = document.createElement('section');
+    library.style.cssText = 'display:grid;gap:12px;margin-top:28px;padding-top:18px;border-top:1px solid #426a91';
+
+    const libraryHeading = document.createElement('h3');
+    libraryHeading.textContent = 'BIBLIOTECA DE VÍDEOS';
+    libraryHeading.style.cssText = 'color:#78e5ff;margin:0';
+
+    const libraryDescription = document.createElement('p');
+    libraryDescription.textContent = 'Tus vídeos WAN y los archivos que subas desde el móvil.';
+    libraryDescription.style.cssText = 'margin:0;color:#b9c9dc';
+
+    const libraryInput = document.createElement('input');
+    libraryInput.type = 'file';
+    libraryInput.accept = '.mp4,.webm,.mov,.m4v,video/mp4,video/webm,video/quicktime';
+    libraryInput.multiple = true;
+
+    const libraryActions = document.createElement('div');
+    libraryActions.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
+
+    function libraryButton(label) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.style.cssText =
+        'padding:11px 14px;border:1px solid #78e5ff;border-radius:8px;' +
+        'background:#10263a;color:#e6f2ff;font-weight:700;cursor:pointer';
+      return button;
+    }
+
+    const uploadButton = libraryButton('SUBIR VÍDEOS');
+    const refreshButton = libraryButton('ACTUALIZAR');
+    const deleteButton = libraryButton('BORRAR SELECCIONADOS');
+    deleteButton.style.borderColor = '#d66b83';
+
+    const libraryStatus = document.createElement('p');
+    libraryStatus.setAttribute('role', 'status');
+    libraryStatus.style.cssText = 'margin:0;color:#b9c9dc';
+
+    const videoGrid = document.createElement('div');
+    videoGrid.style.cssText =
+      'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px';
+
+    async function loadVideoLibrary() {
+      libraryStatus.textContent = 'Cargando biblioteca…';
+      try {
+        const response = await fetch('/api/videos', { cache: 'no-store' });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'No se pudo cargar la biblioteca.');
+        if (currentRequest !== requestNumber) return;
+
+        videoGrid.replaceChildren();
+
+        if (!result.videos.length) {
+          libraryStatus.textContent = 'Todavía no hay vídeos guardados.';
+          return;
+        }
+
+        libraryStatus.textContent = result.videos.length + ' vídeo(s) guardado(s).';
+
+        for (const item of result.videos) {
+          const card = document.createElement('article');
+          card.style.cssText =
+            'display:grid;gap:8px;padding:10px;border:1px solid #34516e;' +
+            'border-radius:10px;background:#0d1929;min-width:0';
+
+          const video = document.createElement('video');
+          video.src = item.url;
+          video.controls = true;
+          video.preload = 'metadata';
+          video.playsInline = true;
+          video.style.cssText = 'width:100%;max-height:240px;border-radius:7px;background:#000';
+
+          const name = document.createElement('div');
+          name.textContent = item.filename;
+          name.style.cssText = 'font-size:12px;overflow-wrap:anywhere;color:#dcecff';
+
+          const info = document.createElement('small');
+          info.textContent =
+            (item.size / (1024 * 1024)).toFixed(1) + ' MB · ' +
+            new Date(item.modified).toLocaleString();
+          info.style.color = '#91a9c2';
+
+          const selection = document.createElement('label');
+          selection.style.cssText = 'display:flex;gap:9px;align-items:center;color:#e6f2ff';
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.value = item.filename;
+
+          selection.append(checkbox, document.createTextNode('Seleccionar para borrar'));
+          card.append(video, name, info, selection);
+          videoGrid.appendChild(card);
+        }
+      } catch (error) {
+        libraryStatus.textContent = error.message || 'Error cargando la biblioteca.';
+      }
+    }
+
+    uploadButton.addEventListener('click', async () => {
+      const files = Array.from(libraryInput.files || []);
+      if (!files.length) {
+        libraryStatus.textContent = 'Primero selecciona uno o varios vídeos.';
+        return;
+      }
+
+      if (files.length > 5) {
+        libraryStatus.textContent = 'Puedes subir un máximo de 5 vídeos por operación.';
+        return;
+      }
+
+      const tooLarge = files.find(file => file.size > 500 * 1024 * 1024);
+      if (tooLarge) {
+        libraryStatus.textContent = 'Cada vídeo debe ocupar como máximo 500 MB.';
+        return;
+      }
+
+      const data = new FormData();
+      files.forEach(file => data.append('videos', file));
+
+      uploadButton.disabled = true;
+      libraryStatus.textContent = 'Subiendo vídeos…';
+
+      try {
+        const response = await fetch('/api/videos/upload', {
+          method: 'POST',
+          body: data
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'No se pudieron subir los vídeos.');
+        libraryInput.value = '';
+        libraryStatus.textContent = 'Subida completada.';
+        await loadVideoLibrary();
+      } catch (error) {
+        libraryStatus.textContent = error.message || 'Error al subir.';
+      } finally {
+        uploadButton.disabled = false;
+      }
+    });
+
+    refreshButton.addEventListener('click', loadVideoLibrary);
+
+    deleteButton.addEventListener('click', async () => {
+      const selected = Array.from(videoGrid.querySelectorAll('input[type="checkbox"]:checked'))
+        .map(input => input.value);
+
+      if (!selected.length) {
+        libraryStatus.textContent = 'Selecciona los vídeos que quieras borrar.';
+        return;
+      }
+
+      if (!window.confirm('¿Borrar definitivamente ' + selected.length + ' vídeo(s)?')) return;
+
+      deleteButton.disabled = true;
+      libraryStatus.textContent = 'Borrando vídeos…';
+
+      try {
+        for (const filename of selected) {
+          const response = await fetch('/api/videos/' + encodeURIComponent(filename), {
+            method: 'DELETE'
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'No se pudo borrar ' + filename);
+        }
+        libraryStatus.textContent = 'Vídeos eliminados.';
+        await loadVideoLibrary();
+      } catch (error) {
+        libraryStatus.textContent = error.message || 'Error al borrar vídeos.';
+        await loadVideoLibrary();
+      } finally {
+        deleteButton.disabled = false;
+      }
+    });
+
+    libraryActions.append(uploadButton, refreshButton, deleteButton);
+    library.append(
+      libraryHeading,
+      libraryDescription,
+      libraryInput,
+      libraryActions,
+      libraryStatus,
+      videoGrid
+    );
+
+    form.append(imageInput, lastImageLabel, prompt, durationLabel, submit);
+    content.append(heading, description, accountSelector, accountStatus, form, status, resultArea, library);
+    void loadVideoLibrary();
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (currentRequest !== requestNumber) return;
+
+      const file = imageInput.files?.[0];
+      if (!file) {
+        status.textContent = 'Selecciona una imagen.';
+        return;
+      }
+      if (file.size > 8 * 1024 * 1024) {
+        status.textContent = 'La imagen supera el límite de 8 MB.';
+        return;
+      }
+
+      const lastFile = lastImageInput.files?.[0];
+      if (lastFile && lastFile.size > 8 * 1024 * 1024) {
+        status.textContent = 'El fotograma final supera el límite de 8 MB.';
+        return;
+      }
+
+      const data = new FormData();
+      data.append('image', file);
+      if (lastFile) data.append('lastImage', lastFile);
+      data.append('prompt', prompt.value.trim());
+      data.append('duration', duration.value);
+      data.append('steps', '4');
+      data.append('account', selectedAccount);
+
+      submit.disabled = true;
+      status.textContent = 'Enviando imagen. La GPU puede tardar; no cierres el panel…';
+      resultArea.replaceChildren();
+
+      try {
+        const response = await fetch('/api/generate-video', {
+          method: 'POST',
+          body: data
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Error generando vídeo.');
+        if (currentRequest !== requestNumber) return;
+
+        const video = document.createElement('video');
+        video.controls = true;
+        video.playsInline = true;
+        video.src = result.url;
+        video.style.cssText = 'width:100%;max-width:900px;border-radius:10px';
+
+        const download = document.createElement('a');
+        download.href = result.url;
+        download.download = result.filename || 'video-wan.mp4';
+        download.textContent = 'Descargar MP4';
+        download.style.cssText = 'color:#78e5ff;font-weight:600';
+
+        resultArea.append(video, download);
+        status.textContent = 'Vídeo generado correctamente.';
+        void loadVideoLibrary();
+      } catch (error) {
+        if (currentRequest !== requestNumber) return;
+        status.textContent = error.message || 'No se pudo generar el vídeo.';
+      } finally {
+        if (currentRequest === requestNumber) submit.disabled = false;
+      }
+    });
+  }
+
   function open(name) {
     const currentRequest = ++requestNumber;
     if (name !== 'COPILOT') {
@@ -983,12 +1329,15 @@ export function createContentPanel() {
     }
     title.textContent = name;
     panel.hidden = false;
+    musicAudioDock.hidden = name !== 'MÚSICA';
 
     if (name === 'DIBUJOS') {
       void showDrawings(currentRequest);
     } else if (name === 'MÚSICA') {
       closeViewer();
       void showMusic(currentRequest);
+    } else if (name === 'VÍDEO') {
+      void showVideo(currentRequest);
     } else if (name === 'COPILOT') {
       closeViewer();
       showCopilot(currentRequest);
@@ -1003,6 +1352,7 @@ export function createContentPanel() {
     clearTimeout(chatPollingTimer);
     chatPollingTimer = null;
     closeViewer();
+    musicAudioDock.hidden = true;
     panel.hidden = true;
   }
 

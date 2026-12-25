@@ -3,8 +3,8 @@ import * as THREE from 'three';
 export function createButtons(scene, camera, domElement, message, onSelect = () => {}) {
   const geometry = new THREE.SphereGeometry(0.4, 64, 48);
 
-  const names = ['DIBUJOS', 'MÚSICA', 'COPILOT'];
-  const colors = [0x72cfff, 0xffc982, 0xb9a0ff];
+  const names = ['DIBUJOS', 'MÚSICA', 'VÍDEO', 'COPILOT'];
+  const colors = [0x72cfff, 0xffc982, 0x78e5ff, 0xb9a0ff];
 
   const buttons = [];
 
@@ -28,7 +28,7 @@ export function createButtons(scene, camera, domElement, message, onSelect = () 
 
     const sphere = new THREE.Mesh(geometry, material);
 
-    sphere.position.set((i - 1) * 1.35, 1.8, 0.25);
+    sphere.position.set((i - (names.length - 1) / 2) * 1.35, 1.8, 0.25);
     sphere.userData.buttonIndex = i;
     sphere.userData.baseY = 1.8;
     sphere.userData.phase = i * 2.1;

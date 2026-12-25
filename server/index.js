@@ -5,9 +5,33 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { ConversationStore, MAX_CONVERSATION_MESSAGES } from './conversation-store.js';
-
+import multer from 'multer';
+import { generateVideo } from './video-generator.js';
 const app = express();
+const videoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 8 * 1024 * 1024, files: 2 }
+});
 app.use(express.json({ limit: '1mb' }));
+
+// Diagnóstico de renderizado PARIA LIVE
+app.post('/api/paria-debug', (req, res) => {
+  const d = req.body || {};
+  const p = d.params && typeof d.params === 'object' ? d.params : {};
+  const canvas = d.canvas || {};
+
+  console.log(
+    `[PARIA LIVE] ${d.loaded ? 'AVATAR CARGADO' : 'AVATAR NO CARGADO'} | ` +
+    `${d.active ? 'ACTIVO' : 'INACTIVO'} | ` +
+    `CÁMARA ${d.camera ? 'OK' : 'OFF'} | ` +
+    `TRACKING ${d.tracking ? 'OK' : 'OFF'} | ` +
+    `MIC ${d.microphone ? 'ON' : 'OFF'} | ` +
+    `CANVAS ${canvas.width || 0}x${canvas.height || 0} | ` +
+    `PARAMS ${JSON.stringify(p)}`
+  );
+
+  res.sendStatus(204);
+});
 
 const conversationStore = new ConversationStore();
 let appStoreInitialization;
@@ -103,6 +127,116 @@ function chooseActiveConversation(store) {
   store.activeConversationId = next?.id || null;
   return next || null;
 }
+app.post('/api/generate-video', videoUpload.fields([
+  { name: 'image', maxCount: 1 },
+  { name: 'lastImage', maxCount: 1 }
+]), async (req, res) => {
+  try {
+    const image = req.files?.image?.[0];
+    const lastImage = req.files?.lastImage?.[0];
+    if (!image) {
+      return res.status(400).json({ error: 'Selecciona una imagen.' });
+    }
+
+    const prompt = String(req.body.prompt || '').trim();
+    if (!prompt) {
+      return res.status(400).json({ error: 'Escribe un prompt.' });
+    }
+
+    const result = await generateVideo(image, {
+      lastImage,
+      prompt,
+      duration: req.body.duration,
+      steps: req.body.steps,
+      account: ['1', '2', '3', '4'].includes(String(req.body.account)) ? String(req.body.account) : '1'
+    });
+
+    res.json({ ok: true, ...result });
+  } catch (error) {
+    console.error('Error generando vídeo:', error);
+    res.status(500).json({ error: error.message || 'Error generando vídeo.' });
+  }
+});
+
+
+const videoLibraryDirectory = path.resolve('public/videos');
+
+const libraryUpload = multer({
+  storage: multer.diskStorage({
+    destination: (_req, _file, callback) => {
+      fs.mkdir(videoLibraryDirectory, { recursive: true })
+        .then(() => callback(null, videoLibraryDirectory))
+        .catch(callback);
+    },
+    filename: (_req, file, callback) => {
+      const ext = path.extname(file.originalname).toLowerCase();
+      callback(null, `upload-${Date.now()}-${randomUUID().slice(0, 8)}${ext}`);
+    }
+  }),
+  limits: { fileSize: 500 * 1024 * 1024, files: 5 },
+  fileFilter: (_req, file, callback) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    callback(
+      ['.mp4', '.webm', '.mov', '.m4v'].includes(ext)
+        ? null
+        : new Error('Formato no admitido. Usa MP4, WebM, MOV o M4V.'),
+      ['.mp4', '.webm', '.mov', '.m4v'].includes(ext)
+    );
+  }
+});
+
+app.get('/api/videos', async (_req, res) => {
+  try {
+    await fs.mkdir(videoLibraryDirectory, { recursive: true });
+    const entries = await fs.readdir(videoLibraryDirectory, { withFileTypes: true });
+    const videos = [];
+
+    for (const entry of entries) {
+      if (!entry.isFile() || !/\.(mp4|webm|mov|m4v)$/i.test(entry.name)) continue;
+      const info = await fs.stat(path.join(videoLibraryDirectory, entry.name));
+      videos.push({
+        filename: entry.name,
+        url: `/Oficina/videos/${encodeURIComponent(entry.name)}`,
+        size: info.size,
+        modified: info.mtime.toISOString()
+      });
+    }
+
+    videos.sort((a, b) => new Date(b.modified) - new Date(a.modified));
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true, videos });
+  } catch (error) {
+    res.status(500).json({ error: error.message || 'No se pudo leer la biblioteca.' });
+  }
+});
+
+app.post('/api/videos/upload', (req, res) => {
+  libraryUpload.array('videos', 5)(req, res, error => {
+    if (error) {
+      return res.status(400).json({ error: error.message || 'Error al subir vídeos.' });
+    }
+    res.json({ ok: true, uploaded: (req.files || []).map(file => file.filename) });
+  });
+});
+
+app.delete('/api/videos/:filename', async (req, res) => {
+  try {
+    const filename = req.params.filename;
+    if (
+      filename !== path.basename(filename) ||
+      !/^[a-zA-Z0-9._-]+\.(mp4|webm|mov|m4v)$/i.test(filename)
+    ) {
+      return res.status(400).json({ error: 'Nombre de archivo no válido.' });
+    }
+
+    await fs.unlink(path.join(videoLibraryDirectory, filename));
+    res.json({ ok: true, deleted: filename });
+  } catch (error) {
+    res.status(error.code === 'ENOENT' ? 404 : 500).json({
+      error: error.code === 'ENOENT' ? 'El vídeo ya no existe.' : 'No se pudo borrar el vídeo.'
+    });
+  }
+});
 
 app.get('/api/conversations', async (_req, res) => {
   try {

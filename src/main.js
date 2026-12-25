@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { createPariaLive } from './paria-live.js';
+import './paria-live.css';
 import {
   WebGPURenderer,
   PostProcessing
@@ -41,6 +43,9 @@ document.body.appendChild(renderer.domElement);
 const { backendLabel, message } = createInterface();
 const workspace = createContentPanel();
 const bootScreen = document.querySelector('#boot-screen');
+
+// Ventana independiente del avatar 2D PARIA LIVE.
+createPariaLive();
 
 // POSTPROCESADO LUX-KHEPRI: BLOOM ORIGINAL
 const scenePass = pass(scene, camera);

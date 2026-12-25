@@ -1,0 +1,136 @@
+#paria-live {
+  position: fixed;
+  z-index: 20;
+  left: 12px;
+  top: 14px;
+  bottom: auto;
+  width: clamp(162px, 27.2vw, 298px);
+  transform: perspective(900px) rotateY(7deg);
+  transform-origin: left center;
+  overflow: hidden;
+  border: 1px solid rgba(47, 150, 255, .72);
+  border-radius: 13px;
+  background: linear-gradient(145deg, rgba(5, 13, 30, .94), rgba(3, 5, 15, .88));
+  box-shadow: 0 0 22px rgba(0, 105, 255, .19), inset 0 0 18px rgba(0, 100, 255, .07);
+  backdrop-filter: blur(12px);
+  color: #d9efff;
+  font-family: system-ui, sans-serif;
+  touch-action: manipulation;
+}
+
+#paria-live .paria-top {
+  height: 29px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  border-bottom: 1px solid rgba(70, 145, 220, .22);
+  font: 10px monospace;
+  letter-spacing: .12em;
+}
+
+#paria-live .paria-name b {
+  color: #56baff;
+}
+
+#paria-live .paria-indicator {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #506078;
+}
+
+#paria-live .paria-indicator.is-active {
+  background: #29dfff;
+  box-shadow: 0 0 10px #29dfff;
+}
+
+#paria-live .paria-status {
+  margin-left: auto;
+  color: #83b9d8;
+  font-size: 8px;
+  letter-spacing: .05em;
+}
+
+#paria-live .paria-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 65%, rgba(12, 45, 91, .2), transparent 70%);
+}
+
+#paria-live canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+}
+
+#paria-live .paria-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #8bcfff;
+  font: 10px monospace;
+  letter-spacing: .12em;
+  background: rgba(3, 8, 20, .5);
+  pointer-events: none;
+}
+
+#paria-live .paria-loading[hidden] {
+  display: none;
+}
+
+#paria-live .paria-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px;
+  border-top: 1px solid rgba(70, 145, 220, .22);
+}
+
+#paria-live button {
+  min-height: 31px;
+  border: 1px solid rgba(57, 151, 255, .5);
+  border-radius: 6px;
+  background: rgba(13, 36, 67, .85);
+  color: #bce6ff;
+  font: 10px monospace;
+  letter-spacing: .06em;
+  cursor: pointer;
+}
+
+#paria-live button:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+#paria-live .paria-power {
+  flex: 1;
+  color: #70d7ff;
+}
+
+#paria-live .paria-mute {
+  min-width: 62px;
+}
+
+#paria-live .paria-mute.is-muted {
+  color: #ff9aab;
+  border-color: rgba(255, 100, 130, .4);
+}
+
+#paria-live .paria-full {
+  width: 35px;
+  font-size: 17px;
+}
+
+@media (max-width: 600px) {
+  #paria-live {
+    left: 8px;
+    top: 10px;
+    bottom: auto;
+    width: clamp(145px, 36.5vw, 217px);
+  }
+}
